@@ -1,0 +1,323 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime Slot Casino</title>
+
+<style>
+body{
+    margin:0;
+    background:radial-gradient(circle,#1a1a1a,#000);
+    font-family:Arial, sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    color:white;
+    overflow:hidden;
+}
+
+.machine{
+    background:linear-gradient(#1a1a1a,#000);
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 0 25px gold;
+    text-align:center;
+    width:95%;
+    max-width:450px;
+    position:relative;
+    transition:0.3s;
+}
+
+.machine.winFlash{
+    box-shadow:0 0 40px yellow, 0 0 80px orange;
+    animation:machineFlash 1s ease-in-out infinite alternate;
+}
+
+@keyframes machineFlash{
+    0%{box-shadow:0 0 25px gold;}
+    50%{box-shadow:0 0 50px gold, 0 0 100px orange;}
+    100%{box-shadow:0 0 25px gold;}
+}
+
+.banner{
+    width:100%;
+    height:100px;
+    margin-bottom:15px;
+    background:#222 url('banner.png') center/cover no-repeat;
+    border-radius:12px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:24px;
+    font-weight:bold;
+    color:gold;
+    text-shadow: 2px 2px 5px #000;
+    transition: all 0.3s ease;
+}
+
+.banner.jackpotGlow{
+    animation:glow 1s infinite alternate;
+}
+
+@keyframes glow{
+    0%{box-shadow:0 0 10px gold, 0 0 20px orange; transform:scale(1);}
+    50%{box-shadow:0 0 20px gold, 0 0 40px orange; transform:scale(1.05);}
+    100%{box-shadow:0 0 10px gold, 0 0 20px orange; transform:scale(1);}
+}
+
+.balance{ margin:5px 0; }
+
+.slots{
+    display:flex;
+    gap:8px;
+    background:#000;
+    padding:10px;
+    border:4px solid gold;
+    border-radius:10px;
+}
+
+.reel{
+    width:100%;
+    height:240px;
+    overflow:hidden;
+    border-radius:10px;
+    border:2px solid #555;
+    background:#111;
+    transition: transform 0.2s;
+}
+
+.reel.flash{
+    transform: scale(1.05);
+    border-color: orange;
+}
+
+.reel img{
+    width:100%;
+    height:80px;
+    object-fit:cover;
+}
+
+button{
+    margin-top:10px;
+    padding:12px;
+    width:100%;
+    font-size:16px;
+    background:gold;
+    border:none;
+    border-radius:8px;
+    font-weight:bold;
+}
+
+#result{
+    margin-top:10px;
+    height:25px;
+}
+
+/* MOEDAS CAINDO */
+.coin{
+    position:absolute;
+    top:-50px;
+    font-size:20px;
+    animation:fall 2s linear forwards;
+}
+
+@keyframes fall{
+    to{
+        transform:translateY(600px) rotate(360deg);
+        opacity:0;
+    }
+}
+
+.explosion{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:40px;
+    animation:boom 1s ease-out forwards;
+}
+
+@keyframes boom{
+    0%{opacity:1; transform:translate(-50%,-50%) scale(0.5);}
+    100%{opacity:0; transform:translate(-50%,-50%) scale(2);}
+}
+</style>
+</head>
+<body>
+
+<div class="machine" id="machine">
+    <div class="banner" id="banner">🎰 Anime Slot Casino</div>
+
+    <div class="balance">💰 Moedas: <span id="coins">100</span></div>
+    <div class="balance">🎲 Aposta: <span id="bet">10</span></div>
+    <div class="balance">💎 Jackpot: <span id="jackpot">500</span></div>
+
+    <button onclick="changeBet(-10)">-</button>
+    <button onclick="changeBet(10)">+</button>
+
+    <div class="slots">
+        <div class="reel" id="reel1"></div>
+        <div class="reel" id="reel2"></div>
+        <div class="reel" id="reel3"></div>
+    </div>
+
+    <button onclick="spin()">GIRAR</button>
+    <div id="result"></div>
+</div>
+
+<audio id="spinSound" src="spin.mp3"></audio>
+<audio id="winSound" src="win.mp3"></audio>
+<audio id="bonusSound" src="bonus.mp3"></audio>
+<audio id="bgmSound" src="bgm.mp3" loop></audio>
+
+<script>
+// ======= IMAGENS =======
+const images = ["anime1.png","anime2.png","anime3.png","anime4.png"];
+const jackpotImage = "bonus.png"; // atualizado para a imagem do jackpot
+
+let coins = 100;
+let bet = 10;
+let jackpot = 500;
+let spinning = false;
+
+const spinSound = document.getElementById("spinSound");
+const winSound = document.getElementById("winSound");
+const bonusSound = document.getElementById("bonusSound");
+const bgmSound = document.getElementById("bgmSound");
+const banner = document.getElementById("banner");
+const machine = document.getElementById("machine");
+const reels = [document.getElementById("reel1"),document.getElementById("reel2"),document.getElementById("reel3")];
+
+document.body.addEventListener("click", ()=>{ bgmSound.play(); },{ once:true });
+
+function updateUI(){
+    document.getElementById("coins").innerText = coins;
+    document.getElementById("bet").innerText = bet;
+    document.getElementById("jackpot").innerText = jackpot;
+}
+
+function changeBet(v){
+    bet += v;
+    if(bet < 10) bet = 10;
+    if(bet > 50) bet = 50;
+    updateUI();
+}
+
+function randomImage(){
+    return images[Math.floor(Math.random()*images.length)];
+}
+
+function spin(){
+    if(spinning) return;
+    if(coins < bet){
+        document.getElementById("result").innerText="Sem moedas!";
+        return;
+    }
+
+    spinning = true;
+    coins -= bet;
+    jackpot += Math.floor(bet * 0.5);
+    updateUI();
+
+    spinSound.play();
+
+    animateReel("reel1",800);
+    animateReel("reel2",1200);
+    animateReel("reel3",1600);
+
+    setTimeout(checkWin,1700);
+}
+
+function animateReel(id,duration){
+    const reel=document.getElementById(id);
+    let interval=setInterval(()=>{
+        reel.innerHTML="";
+        for(let i=0;i<3;i++){
+            let img=document.createElement("img");
+            img.src=randomImage();
+            reel.appendChild(img);
+        }
+    },100);
+
+    setTimeout(()=>clearInterval(interval),duration);
+}
+
+function coinRain(){
+    for(let i=0;i<20;i++){
+        let coin=document.createElement("div");
+        coin.className="coin";
+        coin.innerHTML="🪙";
+        coin.style.left=Math.random()*300+"px";
+        document.body.appendChild(coin);
+        setTimeout(()=>coin.remove(),2000);
+    }
+}
+
+function explosion(){
+    const boom=document.createElement("div");
+    boom.className="explosion";
+    boom.innerHTML="💥 JACKPOT 💥";
+    machine.appendChild(boom);
+    setTimeout(()=>boom.remove(),1000);
+}
+
+function flashReels(){
+    reels.forEach(r=>{
+        r.classList.add("flash");
+        setTimeout(()=>r.classList.remove("flash"),300);
+    });
+}
+
+function checkWin(){
+    const r1=document.getElementById("reel1").children[1].src;
+    const r2=document.getElementById("reel2").children[1].src;
+    const r3=document.getElementById("reel3").children[1].src;
+
+    let randomBonus = Math.random();
+
+    if(r1.includes(jackpotImage) && r2.includes(jackpotImage) && r3.includes(jackpotImage)){
+        coins+=jackpot;
+        document.getElementById("result").innerText="🔥 JACKPOT +" + jackpot;
+        bonusSound.play();
+        coinRain();
+        explosion();
+        jackpot=500;
+
+        // efeitos cinemáticos
+        banner.classList.add("jackpotGlow");
+        machine.classList.add("winFlash");
+        flashReels();
+
+        setTimeout(()=>{
+            banner.classList.remove("jackpotGlow");
+            machine.classList.remove("winFlash");
+        },3000);
+
+    }else if(randomBonus < 0.15){
+        let bonus = bet*10;
+        coins+=bonus;
+        document.getElementById("result").innerText="🎁 BÔNUS ALEATÓRIO +" + bonus;
+        bonusSound.play();
+        coinRain();
+
+    }else if(r1===r2 || r2===r3 || r1===r3){
+        let prize=bet*2;
+        coins+=prize;
+        document.getElementById("result").innerText="✨ Vitória +" + prize;
+        winSound.play();
+
+    }else{
+        document.getElementById("result").innerText="Tente novamente!";
+    }
+
+    updateUI();
+    spinning=false;
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
